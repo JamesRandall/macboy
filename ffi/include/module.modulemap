@@ -1,0 +1,5 @@
+module CBoy {
+    header "boy.h"
+    link "boy"
+    export *
+}

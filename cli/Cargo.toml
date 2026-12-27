@@ -1,0 +1,14 @@
+[package]
+name = "macboy-cli"
+description = "A headless Game Boy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "macboy-cli"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+boy-core = { path = "../core" }
