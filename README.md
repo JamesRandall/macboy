@@ -110,8 +110,6 @@ How it does on public tests:
 | [Mealybug Tearoom](https://github.com/mattcurrie/mealybug-tearoom-tests) | 35 of 53 |
 | Other people's pictures | 10 of 13 |
 
-No commercial games have been tried yet, nor Nintendo's boot ROMs, and the sound hasn't been compared with a real console's.
-
 ## What it doesn't do yet
 
 - Two consoles on a cable, or by infra-red: no trading, and no games for two except on a Super Game Boy.
