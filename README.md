@@ -122,3 +122,13 @@ How it does on public tests:
 To Lior Halphon and SameBoy's contributors: the picture, the sound, the bug in sprite memory and the timing at the start follow [SameBoy](https://github.com/LIJI32/SameBoy)'s source, reworked in Rust, under the Expat licence. To the authors of the tests above, and of [Pan Docs](https://gbdev.io/pandocs/). Licences are in `Licences/`.
 
 MacBoy is free under the GPL, version 3 or later. Game Boy and Game Boy Color are trademarks of Nintendo, which has nothing to do with this.
+
+## Licensing
+
+This project is publicly distributed under the GNU General Public License, version 3 or later.
+
+James Randall, as copyright holder, retains the right to distribute and license his original code under alternative terms, including incorporation into proprietary commercial products published under the Playable Things brand.
+
+Third-party components remain subject to their respective licences. This statement does not alter the rights granted to recipients under the GNU General Public License.
+
+The parts that follow SameBoy's source remain subject to its licence too: see [Licences](Licences).
