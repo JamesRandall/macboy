@@ -1,8 +1,11 @@
-import AppKit
 import BoyAgent
 import BoyKit
+import Foundation
+import Observation
+#if os(macOS)
+import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
+#endif
 
 /// The console in the window: what the menus, toolbar, library and agents
 /// all work.
@@ -87,7 +90,7 @@ final class Machine {
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in MainActor.assumeIsolated { Machine.shared.tick() } }
         GameLibrary.shared.played(u)
         settings.remember(u)
-        if !Included.all.contains(where: { $0.url?.path == u.path }) { NSDocumentController.shared.noteNewRecentDocumentURL(u) }
+        if !Included.all.contains(where: { $0.url?.path == u.path }) { Platform.noteRecent(u) }
         debugger.changed(follow: true)
     }
 
@@ -152,10 +155,7 @@ final class Machine {
     }
 
     func openCartridge() {
-        let p = NSOpenPanel()
-        p.allowedContentTypes = (Self.romTypes + Self.sourceTypes + [Self.stateType]).compactMap { UTType(filenameExtension: $0) }
-        p.message = "Choose a ROM, or a program’s source"
-        if p.runModal() == .OK, let u = p.url { open(u) }
+        Platform.choose(Self.romTypes + Self.sourceTypes + [Self.stateType], "Choose a ROM, or a program’s source") { [self] u in open(u) }
     }
 
     func eject() { switchOff() }
@@ -258,14 +258,10 @@ final class Machine {
         self.do { try loadState(quickURL(slot)); say("Loaded") }
     }
     func saveStateAs() {
-        let p = NSSavePanel()
-        p.nameFieldStringValue = "\(title).\(Self.stateType)"
-        if p.runModal() == .OK, let u = p.url { self.do { try saveState(u) } }
+        Platform.save(as: "\(title).\(Self.stateType)") { [self] u in self.do { try saveState(u) } }
     }
     func loadStateFrom() {
-        let p = NSOpenPanel()
-        p.allowedContentTypes = [UTType(filenameExtension: Self.stateType)].compactMap(\.self)
-        if p.runModal() == .OK, let u = p.url { self.do { try loadState(u) } }
+        Platform.choose([Self.stateType]) { [self] u in self.do { try loadState(u) } }
     }
 
     // MARK: What the cartridge keeps
@@ -278,23 +274,20 @@ final class Machine {
     }
     func exportRAM() {
         guard let h = host, let c = cartridge else { return }
-        let p = NSSavePanel()
-        p.nameFieldStringValue = c.key + ".sav"
-        if p.runModal() == .OK, let u = p.url { self.do { try h.ask { $0.ram }.write(to: u) } }
+        Platform.save(as: c.key + ".sav") { [self] u in self.do { try h.ask { $0.ram }.write(to: u) } }
     }
     func importRAM() {
         guard let h = host else { return }
-        let p = NSOpenPanel()
-        p.message = "Choose a saved game: a .sav file from this or another emulator"
-        guard p.runModal() == .OK, let u = p.url else { return }
-        self.do {
-            let d = try Data(contentsOf: u)
-            try h.ask { s in
-                guard s.loadRAM(d) else { throw BoyError("This cartridge has nowhere to put it.") }
-                try s.command("reset")
+        Platform.choose([], "Choose a saved game: a .sav file from this or another emulator") { [self] u in
+            self.do {
+                let d = try Data(contentsOf: u)
+                try h.ask { s in
+                    guard s.loadRAM(d) else { throw BoyError("This cartridge has nowhere to put it.") }
+                    try s.command("reset")
+                }
+                resume()
+                say("Loaded, and reset")
             }
-            resume()
-            say("Loaded, and reset")
         }
     }
     func clearRAM() { self.do { try host?.ask { _ = try $0.command("clear_ram") }; resume(); say("Cleared, and off and on again") } }
@@ -305,21 +298,12 @@ final class Machine {
     func tearOff() { host?.send { _ = try? $0.command("tear_off") } }
     /// Something for a camera cartridge to look at: 128 by 112, a byte a dot.
     func showCamera(_ u: URL) {
-        guard let i = NSImage(contentsOf: u)?.cgImage(forProposedRect: nil, context: nil, hints: nil), i.width > 0, i.height > 0 else { error = "“\(u.lastPathComponent)” isn’t a picture."; return }
-        let w = 128, h = 112
-        guard let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
-        let by = max(Double(w) / Double(i.width), Double(h) / Double(i.height)), size = CGSize(width: Double(i.width) * by, height: Double(i.height) * by)
-        c.interpolationQuality = .high
-        c.draw(i, in: CGRect(x: (Double(w) - size.width) / 2, y: (Double(h) - size.height) / 2, width: size.width, height: size.height))
-        guard let dots = c.data else { return }
-        let hex = UnsafeRawBufferPointer(start: dots, count: w * h).map { String(format: "%02X", $0) }.joined()
+        guard let dots = Platform.grey(u, width: 128, height: 112) else { error = "“\(u.lastPathComponent)” isn’t a picture."; return }
+        let hex = dots.map { String(format: "%02X", $0) }.joined()
         self.do { try host?.ask { _ = try $0.command("scene", ["hex": hex]) }; say("Point and shoot") }
     }
     func chooseCameraPicture() {
-        let p = NSOpenPanel()
-        p.allowedContentTypes = [.image]
-        p.message = "Choose a picture to hold up to the camera"
-        if p.runModal() == .OK, let u = p.url { showCamera(u) }
+        Platform.choose(Platform.pictures, "Choose a picture to hold up to the camera") { [self] u in showCamera(u) }
     }
 
     // MARK: Pictures and movies
@@ -337,8 +321,7 @@ final class Machine {
     }
     func copyScreenshot() {
         guard let i = host?.published.picture.large else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.writeObjects([NSImage(cgImage: i, size: .zero)])
+        Platform.copy(i)
         say("Copied")
     }
     func toggleRecording() {
@@ -348,7 +331,11 @@ final class Machine {
             Task { do { try await r.finish(); say("Saved to Pictures ▸ MacBoy") } catch { self.error = error.localizedDescription } }
         } else {
             self.do {
+                #if os(Linux)
                 let r = try VideoRecorder(url: newFile("Movie", "mp4"), hz: host?.hz ?? 8_388_608)
+                #else
+                let r = try VideoRecorder(url: newFile("Movie", "mp4"), hz: host?.hz ?? 8_388_608, shape: (host?.published.picture ?? Picture()).aspect)
+                #endif
                 (recorder, recording) = (r, r.url)
                 host?.setRecorder(r)
             }
@@ -360,6 +347,7 @@ final class Machine {
 @MainActor
 enum Windows {
     enum ID: String { case welcome, console, library, debugger, video = "video-memory", chips, cartridge, printer, boot = "boot-roms", agentSetup = "mcp-setup", agentLog = "mcp-log", whatsNew = "whats-new" }
+    #if os(macOS)
     static var action: OpenWindowAction?
     static var dismiss: DismissWindowAction?
     static func adopt(_ open: OpenWindowAction, _ dismiss: DismissWindowAction) {
@@ -371,4 +359,5 @@ enum Windows {
         action?(id: id.rawValue)
         NSApp.activate()
     }
+    #endif
 }

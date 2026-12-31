@@ -1,0 +1,5 @@
+Description: Game Boy and Game Boy Color emulator
+ MacBoy emulates the Game Boy, the Pocket, the Super Game Boy and the Game
+ Boy Color. It has a game library, save states and rewind, a printer on the
+ cable, a debugger that steps backwards, windows that look inside the
+ hardware, and an MCP server for AI agents (macboy-mcp).

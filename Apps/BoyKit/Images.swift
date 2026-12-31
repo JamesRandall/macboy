@@ -1,3 +1,4 @@
+#if canImport(CoreGraphics)
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -39,3 +40,4 @@ extension Picture {
     /// Four times the size, in whole pixels, to keep or to show someone.
     public var large: CGImage? { image.flatMap { CGImage.enlarged($0, by: 4) } }
 }
+#endif

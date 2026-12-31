@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The files MacBoy opens, for the desktop's file manager. (The ROMs' types are the desktop's own already, but for .sgb.) -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-gameboy-rom">
+    <comment>Game Boy ROM</comment>
+    <glob pattern="*.gb"/>
+    <glob pattern="*.sgb"/>
+  </mime-type>
+  <mime-type type="application/x-macboy-state">
+    <comment>MacBoy save state</comment>
+    <generic-icon name="application-x-generic"/>
+    <glob pattern="*.macboystate"/>
+  </mime-type>
+</mime-info>
